@@ -1,0 +1,9 @@
+**/node_modules
+**/target
+**/dist
+**/.git
+**/.idea
+**/data/raw
+foodb_*
+*.zip
+*.dump

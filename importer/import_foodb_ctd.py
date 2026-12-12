@@ -67,6 +67,8 @@ def main():
     ap.add_argument("--dir", required=True, help="folder containing Food.csv, Compound.csv, Content.csv, CTD_*.csv")
     ap.add_argument("--dsn", default="postgresql://postgres:devpass@localhost:5432/dietrx")
     ap.add_argument("--reset", action="store_true", help="empty all data tables first (required if they hold data)")
+    ap.add_argument("--linked-only", action="store_true",
+                    help="keep only chemicals that have a gene or disease link (about 10x smaller; fits a 0.5 GB host)")
     a = ap.parse_args()
     d = a.dir.rstrip("/\\") + "/"
 
@@ -136,9 +138,8 @@ def main():
         chem_id = {k: i for i, k in cur.execute("SELECT id, lower(name) FROM chemical").fetchall()}
         log(f"chemicals: {len(chem_id)}")
 
-        copy(cur, "food_chemical (food_id, chemical_id, source)",
-             sorted({(food_id[name_of[f]], chem_id[comp_key[c]], "FooDB")
-                     for f, c in pairs if c in comp_key and name_of[f] in food_id}))
+        fc_rows = sorted({(food_id[name_of[f]], chem_id[comp_key[c]], "FooDB")
+                          for f, c in pairs if c in comp_key and name_of[f] in food_id})
 
         # ---- lookup tables used to match CTD chemicals to ours ----
         by_cas = {}
@@ -182,6 +183,14 @@ def main():
         for r in csv_rows(d + "CTD_curated_genes_diseases.csv", skip_comments=True):
             if r[0] in geneset and ("Homo sapiens" in r[5] or r[6]):
                 gd[(r[0], r[2])].update(split_pmids(r[7]))
+
+        if a.linked_only:
+            linked = {c for c, _, _ in cg} | {c for c, _, _ in cd}
+            fc_rows = [r for r in fc_rows if r[1] in linked]
+        copy(cur, "food_chemical (food_id, chemical_id, source)", fc_rows)
+        if a.linked_only:
+            cur.execute("DELETE FROM chemical WHERE id NOT IN (SELECT chemical_id FROM food_chemical)")
+        log(f"food-chemical links kept: {len(fc_rows)}")
 
         diseases = sorted({x for _, x, _ in cd} | {x for _, x in gd})
         copy(cur, "gene (symbol)", [(g,) for g in genes])
