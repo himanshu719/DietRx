@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    container_name: dietrx-db
+    environment:
+      POSTGRES_DB: dietrx
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: devpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - dietrx-data:/var/lib/postgresql/data
+volumes:
+  dietrx-data:

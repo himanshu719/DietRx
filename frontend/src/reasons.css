@@ -1,0 +1,5 @@
+.reason { flex-basis: 100%; margin: .35rem 0 0; padding: .45rem .7rem; font-size: .88rem;
+          background: #F2F6F3; border-left: 3px solid #2F855A; border-radius: 4px; color: #16231C; }
+.via-food { font-size: .8rem; color: #8A5A12; background: #FBF3E2; padding: .05rem .45rem; border-radius: 999px; }
+.ingredients { margin: 0 0 .8rem; color: #3D4C43; }
+.gene-row { flex-wrap: wrap; }
